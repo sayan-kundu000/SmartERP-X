@@ -1,0 +1,15 @@
+{
+  "name": "smarterp-x-desktop",
+  "version": "1.0.0",
+  "description": "SmartERP X Desktop Application Wrapper",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^29.1.0"
+  },
+  "dependencies": {
+    "smarterp-x-monorepo": "file:.."
+  }
+}

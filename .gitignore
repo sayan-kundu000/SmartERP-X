@@ -1,0 +1,28 @@
+# Node.js
+node_modules/
+dist/
+npm-debug.log*
+
+# Python / Virtual Environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Databases
+*.db
+*.sqlite3
+
+# Environment Variables
+.env
+.env.*.local
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
