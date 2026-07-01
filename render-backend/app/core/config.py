@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/smarterp_x")
+    BACKUP_DATABASE_URL: str = os.getenv("BACKUP_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/smarterp_x_backup")
     SQLITE_FALLBACK_URL: str = "sqlite:///smarterp.db"
 
     # AI Configuration

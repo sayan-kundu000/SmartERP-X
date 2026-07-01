@@ -49,18 +49,25 @@ def read_root(request: Request, db: Session = Depends(get_db)):
     try:
         from sqlalchemy import text
         db.execute(text("SELECT 1"))
-        if "sqlite" in str(engine.url):
+        db_type = getattr(engine, "db_type", "primary")
+        if db_type == "sqlite":
             minor_issues.append("Fell back to local SQLite database instead of production PostgreSQL.")
             db_status_text = "FALLBACK"
             db_badge_class = "warning"
             db_dot_class = "warning"
             db_details = "Using fallback local SQLite database."
+        elif db_type == "backup":
+            minor_issues.append("Fell back to backup PostgreSQL database instead of primary PostgreSQL.")
+            db_status_text = "BACKUP"
+            db_badge_class = "warning"
+            db_dot_class = "warning"
+            db_details = "Using backup PostgreSQL database."
     except Exception as e:
         db_status_text = "CRITICAL"
         db_badge_class = "danger"
         db_dot_class = "danger"
         db_details = f"Connection failed: {str(e)}"
-        major_issues.append(f"Primary database connection failed: {str(e)}")
+        major_issues.append(f"Database connection query failed: {str(e)}")
         
     # 2. Uploads Directory Permissions Check
     uploads_status_text = "ACTIVE"

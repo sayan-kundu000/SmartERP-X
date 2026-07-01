@@ -131,5 +131,65 @@ class TestSmartERPXBackend(unittest.TestCase):
             db.commit()
             db.close()
 
+    def test_database_backup_fallback(self):
+        """
+        Verify that database connection fallback attempts backup database,
+        and finally falls back to SQLite.
+        """
+        from app.core.config import Settings
+        from app.core.db import get_engine
+        import unittest.mock as mock
+        from sqlalchemy.exc import OperationalError
+
+        # Create settings mock to isolate connection URL logic
+        mock_settings = Settings()
+        mock_settings.DATABASE_URL = "postgresql://invalid_host:5432/primary_db"
+        mock_settings.BACKUP_DATABASE_URL = "postgresql://localhost:5432/smarterp_x"
+        mock_settings.SQLITE_FALLBACK_URL = "sqlite:///:memory:"
+
+        # Test case 1: Primary fails, Backup succeeds
+        with mock.patch("app.core.db.create_engine") as mock_create, \
+             mock.patch("app.core.db.settings", mock_settings):
+            
+            # Setup first create_engine call (primary) to return an engine whose connect() raises OperationalError
+            mock_primary_engine = mock.MagicMock()
+            mock_primary_engine.connect.side_effect = OperationalError("failed to connect", params=None, orig=None)
+            
+            # Setup second create_engine call (backup) to return a successful engine
+            mock_backup_engine = mock.MagicMock()
+            
+            # Setup third create_engine call (sqlite) to return a sqlite engine
+            mock_sqlite_engine = mock.MagicMock()
+            
+            mock_create.side_effect = [mock_primary_engine, mock_backup_engine, mock_sqlite_engine]
+            
+            engine = get_engine()
+            
+            # Should have called create_engine twice (primary then backup)
+            self.assertEqual(mock_create.call_count, 2)
+            self.assertEqual(engine, mock_backup_engine)
+            self.assertEqual(engine.db_type, "backup")
+
+        # Test case 2: Both Primary and Backup fail, fallback to SQLite
+        with mock.patch("app.core.db.create_engine") as mock_create, \
+             mock.patch("app.core.db.settings", mock_settings):
+            
+            mock_primary_engine = mock.MagicMock()
+            mock_primary_engine.connect.side_effect = OperationalError("failed", params=None, orig=None)
+            
+            mock_backup_engine = mock.MagicMock()
+            mock_backup_engine.connect.side_effect = OperationalError("failed", params=None, orig=None)
+            
+            mock_sqlite_engine = mock.MagicMock()
+            
+            mock_create.side_effect = [mock_primary_engine, mock_backup_engine, mock_sqlite_engine]
+            
+            engine = get_engine()
+            
+            # Should have called create_engine three times (primary, backup, then sqlite)
+            self.assertEqual(mock_create.call_count, 3)
+            self.assertEqual(engine, mock_sqlite_engine)
+            self.assertEqual(engine.db_type, "sqlite")
+
 if __name__ == '__main__':
     unittest.main()
